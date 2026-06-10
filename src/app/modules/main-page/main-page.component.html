@@ -1,0 +1,259 @@
+@let vm = offerFacade.viewModel();
+
+<main class="offer-shell min-h-dvh">
+  <section class="offer-toolbar" aria-label="Prehlad ponuky">
+    <div class="offer-toolbar__brand">
+      <span class="brand-mark" aria-hidden="true">DX</span>
+      <div>
+        <p class="eyebrow">Live offer viewer</p>
+        <h1>Doxxbet ponuka</h1>
+      </div>
+    </div>
+
+    <div class="offer-toolbar__actions">
+      <button
+        class="action-button action-button--secondary"
+        type="button"
+        (click)="offerFacade.reloadOffers()"
+        [disabled]="vm.loading"
+      >
+        <svg lucideRefreshCw size="17"></svg>
+        <span>Obnovit</span>
+      </button>
+
+      <button
+        class="action-button action-button--primary"
+        type="button"
+        (click)="offerFacade.cycleHighlightedOdd()"
+        [disabled]="!vm.highlightRates.length || vm.loading"
+      >
+        <svg lucideTrophy size="17"></svg>
+        @if (vm.highlightedRate === null) {
+          <span>Oznacit najvyssi kurz</span>
+        } @else {
+          <span>Dalsi po {{ offerFacade.formatOdd(vm.highlightedRate) }}</span>
+        }
+      </button>
+    </div>
+  </section>
+
+  <section class="summary-grid" aria-label="Statistiky ponuky">
+    <div class="summary-tile">
+      <span>Zapasov</span>
+      <strong>{{ vm.matchCount }}</strong>
+    </div>
+    <div class="summary-tile">
+      <span>Lig</span>
+      <strong>{{ vm.leagueCount }}</strong>
+    </div>
+    <div class="summary-tile">
+      <span>Viditelne</span>
+      <strong>{{ offerFacade.visibleMatchCount() }}</strong>
+    </div>
+    <div class="summary-tile">
+      <span>Oznaceny kurz</span>
+      <strong>{{ offerFacade.formatOdd(vm.highlightedRate) }}</strong>
+    </div>
+    <div class="summary-tile">
+      <span>Vybrane kurzy</span>
+      <strong>{{ vm.selectedOdds.length }}</strong>
+    </div>
+  </section>
+
+  @if (vm.selectedOdds.length) {
+    @if (!offerFacade.isBetslipOpen()) {
+      <button class="betslip-tab" type="button" (click)="offerFacade.showBetslip()">
+        <span>Moj tiket</span>
+        <strong>{{ vm.selectedOdds.length }}</strong>
+      </button>
+    }
+
+    <aside
+      class="betslip-drawer"
+      [class.betslip-drawer--open]="offerFacade.isBetslipOpen()"
+      [attr.aria-hidden]="!offerFacade.isBetslipOpen()"
+      aria-label="Moj tiket"
+    >
+      <header class="betslip-drawer__header">
+        <div>
+          <p class="eyebrow">Moj tiket</p>
+          <h2>Aktualny kurz {{ offerFacade.formatOdd(vm.selectedTotalRate) }}</h2>
+        </div>
+        <span>{{ vm.selectedOdds.length }} vybrane</span>
+      </header>
+
+      <div class="stake-box">
+        <label for="stakeAmount">Suma stavky</label>
+        <div class="stake-input">
+          <input
+            id="stakeAmount"
+            inputmode="decimal"
+            min="0"
+            step="0.10"
+            type="number"
+            [value]="offerFacade.stakeAmount()"
+            (input)="offerFacade.updateStakeAmount($any($event.target).value)"
+          />
+          <span>EUR</span>
+        </div>
+        <div class="stake-return">
+          <span>Mozna vyhra</span>
+          <strong>{{ offerFacade.formatMoney(offerFacade.potentialReturn()) }}</strong>
+        </div>
+      </div>
+
+      <div class="betslip-list">
+        @for (selection of vm.selectedOdds; track selection.oddsId) {
+          <article class="betslip-item">
+            <span class="betslip-item__name">{{ selection.eventName }}</span>
+            <strong class="betslip-item__odd">{{ selection.tipType }} / {{ offerFacade.formatOdd(selection.rate) }}</strong>
+            <button
+              class="betslip-item__delete"
+              type="button"
+              (click)="offerFacade.removeOddSelection(selection)"
+              [attr.aria-label]="'Vymazat kurz ' + selection.tipType + ' zo zapasu ' + selection.eventName"
+            >
+              <svg lucideTrash2 size="15"></svg>
+            </button>
+          </article>
+        }
+      </div>
+
+      <footer class="betslip-actions">
+        <button class="action-button action-button--secondary" type="button" (click)="offerFacade.hideBetslip()">
+          Schovat
+        </button>
+        <button class="action-button action-button--danger" type="button" (click)="offerFacade.clearTicket()">
+          Zmazat tiket
+        </button>
+      </footer>
+    </aside>
+  }
+
+  @if (vm.loading && !vm.matchCount) {
+    <section class="state-panel" aria-live="polite">
+      <svg lucideSparkles size="22"></svg>
+      <p>Nacitavam zapasy a kurzy...</p>
+    </section>
+  } @else if (vm.error) {
+    <section class="state-panel state-panel--error" aria-live="assertive">
+      <p>{{ vm.error }}</p>
+      <button class="action-button action-button--primary" type="button" (click)="offerFacade.reloadOffers()">
+        <svg lucideRefreshCw size="17"></svg>
+        <span>Skusit znova</span>
+      </button>
+    </section>
+  } @else {
+    <section class="sports-list" aria-label="Zoznam zapasov podla sportu">
+      @for (sport of vm.sports; track sport.sportId; let sportIndex = $index) {
+        <article class="sport-section" [style.--sport-accent]="offerFacade.sportAccent(sportIndex)">
+          <header class="sport-heading">
+            <div>
+              <p class="eyebrow">Sport</p>
+              <h2>{{ sport.sport }}</h2>
+            </div>
+            <span>{{ sport.matchCount }} zapasov</span>
+          </header>
+
+          <div class="league-stack">
+            @for (league of sport.leagues; track league.key) {
+              @let hidden = offerFacade.isLeagueHidden(league);
+
+              <section class="league-table" [class.league-table--collapsed]="hidden">
+                <header class="league-table__header">
+                  <div class="league-table__title">
+                    <span class="league-dot" aria-hidden="true"></span>
+                    <div>
+                      <h3>{{ league.league }}</h3>
+                      <p>{{ league.region }} / {{ league.sport }}</p>
+                    </div>
+                  </div>
+
+                  <div class="league-table__meta">
+                    <span>{{ league.matchCount }} zapasov</span>
+                    <button
+                      class="icon-button"
+                      type="button"
+                      (click)="offerFacade.toggleLeague(league)"
+                      [attr.aria-expanded]="!hidden"
+                      [attr.aria-label]="hidden ? 'Zobrazit ligu ' + league.league : 'Skryt ligu ' + league.league"
+                    >
+                      @if (hidden) {
+                        <svg lucideChevronDown size="18"></svg>
+                      } @else {
+                        <svg lucideChevronUp size="18"></svg>
+                      }
+                    </button>
+                  </div>
+                </header>
+
+                @if (!hidden) {
+                  <div class="matches-table" role="table" [attr.aria-label]="league.league">
+                    <div class="match-row match-row--head" role="row">
+                      <div role="columnheader">Nazov</div>
+                      <div role="columnheader">Datum</div>
+                      <div role="columnheader">Sport</div>
+                      <div role="columnheader">Region</div>
+                      <div role="columnheader">Liga</div>
+                      @for (tipType of offerFacade.tipTypes; track tipType) {
+                        <div class="odd-head" role="columnheader">{{ tipType }}</div>
+                      }
+                    </div>
+
+                    @for (match of league.matches; track match.eventChanceTypeId) {
+                      <div class="match-row" role="row">
+                        <div class="match-cell match-cell--event" role="cell">
+                          <strong>{{ match.name }}</strong>
+                          <span>{{ match.formattedDate }} / {{ match.region }}</span>
+                        </div>
+                        <div class="match-cell" role="cell">
+                          <span class="cell-label">Datum</span>
+                          {{ match.formattedDate }}
+                        </div>
+                        <div class="match-cell" role="cell">
+                          <span class="cell-label">Sport</span>
+                          {{ match.sport }}
+                        </div>
+                        <div class="match-cell" role="cell">
+                          <span class="cell-label">Region</span>
+                          {{ match.region }}
+                        </div>
+                        <div class="match-cell" role="cell">
+                          <span class="cell-label">Liga</span>
+                          {{ match.league }}
+                        </div>
+
+                        @for (tipType of offerFacade.tipTypes; track tipType) {
+                          @let odd = match.odds[tipType];
+
+                          <div class="odd-cell" role="cell">
+                            @if (odd) {
+                              <button
+                                class="odd-button"
+                                type="button"
+                                [appHighlightOdd]="offerFacade.isOddHighlighted(odd)"
+                                [class.odd-selected]="offerFacade.isOddSelected(odd)"
+                                [disabled]="!offerFacade.isOddSelectable(odd)"
+                                [attr.aria-pressed]="offerFacade.isOddSelected(odd)"
+                                (click)="offerFacade.toggleOddSelection(match, odd)"
+                              >
+                                <span class="odd-cell__tip">{{ tipType }}</span>
+                                <span class="odd-cell__value">{{ offerFacade.formatOdd(odd.rate) }}</span>
+                              </button>
+                            } @else {
+                              <span class="odd-cell__empty">-</span>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </section>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  }
+</main>
