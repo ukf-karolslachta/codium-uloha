@@ -3,6 +3,7 @@ import { OfferResponseDto } from '../../../dto/offer.dto';
 import {
   DISPLAYED_TIP_TYPES,
   DisplayedTipType,
+  HighlightableGroup,
   LeagueGroup,
   MatchOdds,
   OddCell,
@@ -149,6 +150,7 @@ function groupMatches(matches: OfferMatch[], highlightedRate: number | null): Sp
       sport: match.sport,
       leagues: [],
       matchCount: 0,
+      highlightedMatchCount: 0,
     };
 
     let league = sport.leagues.find((item) => item.key === match.leagueKey);
@@ -163,6 +165,7 @@ function groupMatches(matches: OfferMatch[], highlightedRate: number | null): Sp
         league: match.league,
         matches: [],
         matchCount: 0,
+        highlightedMatchCount: 0,
       };
       sport.leagues.push(league);
     }
@@ -170,6 +173,10 @@ function groupMatches(matches: OfferMatch[], highlightedRate: number | null): Sp
     league.matches.push(match);
     league.matchCount += 1;
     sport.matchCount += 1;
+    if (highlightedRate !== null && getHighlightedTipRank(match, highlightedRate) !== -1) {
+      league.highlightedMatchCount += 1;
+      sport.highlightedMatchCount += 1;
+    }
     sports.set(match.sportId, sport);
   }
 
@@ -183,7 +190,7 @@ function groupMatches(matches: OfferMatch[], highlightedRate: number | null): Sp
         }))
         .sort(compareLeagues),
     }))
-    .sort((left, right) => left.sport.localeCompare(right.sport));
+    .sort(compareSports);
 }
 
 function compareMatches(left: OfferMatch, right: OfferMatch, highlightedRate: number | null): number {
@@ -213,10 +220,26 @@ function getHighlightedTipRank(match: OfferMatch, highlightedRate: number): numb
 
 function compareLeagues(left: LeagueGroup, right: LeagueGroup): number {
   return (
+    compareHighlightedGroups(left, right) ||
     left.region.localeCompare(right.region) ||
     left.league.localeCompare(right.league) ||
     left.key.localeCompare(right.key)
   );
+}
+
+function compareSports(left: SportGroup, right: SportGroup): number {
+  return compareHighlightedGroups(left, right) || left.sport.localeCompare(right.sport) || left.sportId - right.sportId;
+}
+
+function compareHighlightedGroups(left: HighlightableGroup, right: HighlightableGroup): number {
+  const leftHasHighlightedMatch = left.highlightedMatchCount > 0;
+  const rightHasHighlightedMatch = right.highlightedMatchCount > 0;
+
+  if (leftHasHighlightedMatch !== rightHasHighlightedMatch) {
+    return leftHasHighlightedMatch ? -1 : 1;
+  }
+
+  return right.highlightedMatchCount - left.highlightedMatchCount;
 }
 
 function getLabel(response: OfferResponseDto, type: 'SP' | 'RE' | 'LC', id: number | null | undefined, fallback: string): string {

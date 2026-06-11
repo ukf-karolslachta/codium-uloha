@@ -1,6 +1,7 @@
 export const DISPLAYED_TIP_TYPES = ['1', 'X', '2', '1X', 'X2'] as const;
 
 export type DisplayedTipType = (typeof DISPLAYED_TIP_TYPES)[number];
+export type SportFilterKey = 'all' | 'football' | 'hockey' | 'tennis' | 'other';
 
 export interface OddCell {
   key: string;
@@ -29,7 +30,12 @@ export interface OfferMatch {
   odds: MatchOdds;
 }
 
-export interface LeagueGroup {
+export interface HighlightableGroup {
+  matchCount: number;
+  highlightedMatchCount: number;
+}
+
+export interface LeagueGroup extends HighlightableGroup {
   key: string;
   sportId: number;
   sport: string;
@@ -38,14 +44,29 @@ export interface LeagueGroup {
   leagueId: number;
   league: string;
   matches: OfferMatch[];
-  matchCount: number;
 }
 
-export interface SportGroup {
+export interface SportGroup extends HighlightableGroup {
   sportId: number;
   sport: string;
   leagues: LeagueGroup[];
+}
+
+export interface FilterLeagueItem {
+  key: string;
+  league: string;
+  region: string;
+  sportFilterKey: Exclude<SportFilterKey, 'all'>;
   matchCount: number;
+}
+
+export interface FilterSportItem {
+  key: SportFilterKey;
+  label: string;
+  translationKey: string;
+  matchCount: number;
+  leagueCount: number;
+  leagues: FilterLeagueItem[];
 }
 
 export interface SelectedOdd {

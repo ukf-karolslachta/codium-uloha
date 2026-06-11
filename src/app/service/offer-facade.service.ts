@@ -1,11 +1,19 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import type { MatDrawerMode } from '@angular/material/sidenav';
 import { Store } from '@ngrx/store';
+import { map } from 'rxjs';
 import {
   DISPLAYED_TIP_TYPES,
+  FilterLeagueItem,
+  FilterSportItem,
   LeagueGroup,
   OddCell,
   OfferMatch,
   SelectedOdd,
+  SportFilterKey,
+  SportGroup,
 } from '../modules/main-page/interfaces/offer-view.interface';
 import { OfferActions } from '../modules/main-page/store/offer.actions';
 import {
@@ -17,6 +25,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class OfferFacadeService {
   private readonly store = inject(Store);
+  private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly currencyFormatter = new Intl.NumberFormat('sk-SK', {
     currency: 'EUR',
     minimumFractionDigits: 2,
@@ -27,26 +36,28 @@ export class OfferFacadeService {
   readonly viewModel = this.store.selectSignal(selectOfferViewModel);
   readonly hasResponse = this.store.selectSignal(selectOfferHasResponse);
   readonly loading = this.store.selectSignal(selectOfferLoading);
+  readonly isFilterMenuOpen = signal(true);
+  readonly isFilterSidenavOver = toSignal(
+    this.breakpointObserver.observe('(max-width: 920px)').pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+  readonly filterSidenavMode = computed<MatDrawerMode>(() => (this.isFilterSidenavOver() ? 'over' : 'side'));
+  readonly selectedSportFilter = signal<SportFilterKey>('all');
+  readonly selectedLeagueFilterKey = signal<string | null>(null);
+  readonly expandedSportFilterKey = signal<SportFilterKey | null>(null);
   readonly isBetslipOpen = signal(false);
   readonly stakeAmount = signal(0);
   readonly hiddenLeagueKeys = computed(() => new Set(this.viewModel().hiddenLeagueKeys));
   readonly selectedOddIds = computed(() => new Set(this.viewModel().selectedOdds.map((odd) => odd.oddsId)));
+  readonly sportFilters = computed(() => this.createSportFilters(this.viewModel().sports));
+  readonly displayedSports = computed(() => this.filterSports(this.viewModel().sports));
+  readonly filteredMatchCount = computed(() =>
+    this.displayedSports().reduce((total, sport) => total + sport.matchCount, 0),
+  );
   readonly potentialReturn = computed(() => {
     const totalRate = this.viewModel().selectedTotalRate;
 
     return totalRate === null ? 0 : this.stakeAmount() * totalRate;
-  });
-  readonly visibleMatchCount = computed(() => {
-    const hiddenLeagueKeys = this.hiddenLeagueKeys();
-
-    return this.viewModel().sports.reduce(
-      (total, sport) =>
-        total +
-        sport.leagues.reduce((sportTotal, league) => {
-          return hiddenLeagueKeys.has(league.key) ? sportTotal : sportTotal + league.matchCount;
-        }, 0),
-      0,
-    );
   });
 
   loadOffers(): void {
@@ -65,10 +76,64 @@ export class OfferFacadeService {
 
   cycleHighlightedOdd(): void {
     this.store.dispatch(OfferActions.cycleHighlightedOdd());
+    this.selectedSportFilter.set('all');
+    this.selectedLeagueFilterKey.set(null);
+    this.expandedSportFilterKey.set(null);
+  }
+
+  toggleFilterMenu(): void {
+    this.isFilterMenuOpen.update((isOpen) => !isOpen);
+  }
+
+  setFilterMenuOpen(isOpen: boolean): void {
+    this.isFilterMenuOpen.set(isOpen);
+  }
+
+  hideFilterMenu(): void {
+    this.isFilterMenuOpen.set(false);
+  }
+
+  selectSportFilter(filterKey: SportFilterKey): void {
+    this.selectedSportFilter.set(filterKey);
+    this.selectedLeagueFilterKey.set(null);
+
+    if (filterKey === 'all') {
+      this.expandedSportFilterKey.set(null);
+      return;
+    }
+
+    this.expandedSportFilterKey.update((expandedKey) => (expandedKey === filterKey ? null : filterKey));
+  }
+
+  selectLeagueFilter(league: LeagueGroup | { key: string; sportFilterKey?: Exclude<SportFilterKey, 'all'> }): void {
+    const sportFilterKey = 'sportFilterKey' in league && league.sportFilterKey ? league.sportFilterKey : 'football';
+
+    this.selectedSportFilter.set(sportFilterKey);
+    this.expandedSportFilterKey.set(sportFilterKey);
+    this.selectedLeagueFilterKey.set(league.key);
+    if (this.hiddenLeagueKeys().has(league.key)) {
+      this.store.dispatch(OfferActions.toggleLeague({ leagueKey: league.key }));
+    }
+  }
+
+  clearFilters(): void {
+    this.selectSportFilter('all');
   }
 
   toggleLeague(league: LeagueGroup): void {
     this.store.dispatch(OfferActions.toggleLeague({ leagueKey: league.key }));
+  }
+
+  expandLeague(league: LeagueGroup): void {
+    if (this.isLeagueHidden(league)) {
+      this.toggleLeague(league);
+    }
+  }
+
+  collapseLeague(league: LeagueGroup): void {
+    if (!this.isLeagueHidden(league)) {
+      this.toggleLeague(league);
+    }
   }
 
   toggleOddSelection(match: OfferMatch, odd: OddCell | null): void {
@@ -126,6 +191,28 @@ export class OfferFacadeService {
     return this.hiddenLeagueKeys().has(league.key);
   }
 
+  isSportFilterActive(filter: FilterSportItem): boolean {
+    return this.selectedSportFilter() === filter.key && this.selectedLeagueFilterKey() === null;
+  }
+
+  isLeagueFilterActive(league: LeagueGroup | { key: string }): boolean {
+    return this.selectedLeagueFilterKey() === league.key;
+  }
+
+  isSportFilterExpanded(filter: FilterSportItem): boolean {
+    return filter.leagues.length > 0 && this.expandedSportFilterKey() === filter.key;
+  }
+
+  isSportPanelExpanded(sport: SportGroup, index: number): boolean {
+    return this.viewModel().highlightedRate !== null ? sport.highlightedMatchCount > 0 : index === 0;
+  }
+
+  isLeaguePanelExpanded(league: LeagueGroup): boolean {
+    return this.viewModel().highlightedRate !== null
+      ? league.highlightedMatchCount > 0 && !this.isLeagueHidden(league)
+      : !this.isLeagueHidden(league);
+  }
+
   isOddSelectable(odd: OddCell | null): boolean {
     return odd?.status === 'active';
   }
@@ -139,6 +226,15 @@ export class OfferFacadeService {
     return odd !== null && highlightedRate !== null && odd.rate === highlightedRate;
   }
 
+  selectedOddCountInLeague(league: LeagueGroup): number {
+    const selectedEventIds = new Set(this.viewModel().selectedOdds.map((selection) => selection.eventChanceTypeId));
+
+    return league.matches.reduce(
+      (total, match) => total + (selectedEventIds.has(match.eventChanceTypeId) ? 1 : 0),
+      0,
+    );
+  }
+
   formatOdd(rate: number | null): string {
     return rate === null ? '-' : rate.toFixed(2);
   }
@@ -150,5 +246,94 @@ export class OfferFacadeService {
   sportAccent(index: number): string {
     const accents = ['#0f766e', '#b45309', '#2563eb', '#be123c', '#5b21b6'];
     return accents[index % accents.length];
+  }
+
+  private createSportFilters(sports: SportGroup[]): FilterSportItem[] {
+    const preparedFilters: Array<Omit<FilterSportItem, 'matchCount' | 'leagueCount' | 'leagues'>> = [
+      { key: 'all', label: 'Vsetky zapasy', translationKey: 'filters.all' },
+      { key: 'football', label: 'Futbal', translationKey: 'filters.football' },
+      { key: 'hockey', label: 'Hokej', translationKey: 'filters.hockey' },
+      { key: 'tennis', label: 'Tenis', translationKey: 'filters.tennis' },
+      { key: 'other', label: 'Ostatne sporty', translationKey: 'filters.other' },
+    ];
+
+    return preparedFilters.map((filter) => {
+      const matchingSports =
+        filter.key === 'all' ? sports : sports.filter((sport) => this.getSportFilterKey(sport) === filter.key);
+      let leagues: FilterLeagueItem[] = [];
+
+      if (filter.key !== 'all') {
+        const sportFilterKey = filter.key;
+
+        leagues = matchingSports
+          .flatMap((sport) =>
+            sport.leagues.map((league) => ({
+              key: league.key,
+              league: league.league,
+              region: league.region,
+              sportFilterKey,
+              matchCount: league.matchCount,
+            })),
+          )
+          .sort((left, right) => right.matchCount - left.matchCount || left.league.localeCompare(right.league));
+      }
+
+      return {
+        ...filter,
+        leagueCount: matchingSports.reduce((total, sport) => total + sport.leagues.length, 0),
+        leagues,
+        matchCount: matchingSports.reduce((total, sport) => total + sport.matchCount, 0),
+      };
+    });
+  }
+
+  private filterSports(sports: SportGroup[]): SportGroup[] {
+    const selectedSportFilter = this.selectedSportFilter();
+    const selectedLeagueKey = this.selectedLeagueFilterKey();
+
+    return sports
+      .filter((sport) => selectedSportFilter === 'all' || this.getSportFilterKey(sport) === selectedSportFilter)
+      .map((sport) => {
+        const leagues = selectedLeagueKey
+          ? sport.leagues.filter((league) => league.key === selectedLeagueKey)
+          : sport.leagues;
+
+        return this.createSportWithLeagues(sport, leagues);
+      })
+      .filter((sport) => sport.leagues.length > 0);
+  }
+
+  private createSportWithLeagues(sport: SportGroup, leagues: LeagueGroup[]): SportGroup {
+    return {
+      ...sport,
+      highlightedMatchCount: leagues.reduce((total, league) => total + league.highlightedMatchCount, 0),
+      leagues,
+      matchCount: leagues.reduce((total, league) => total + league.matchCount, 0),
+    };
+  }
+
+  private getSportFilterKey(sport: SportGroup): Exclude<SportFilterKey, 'all'> {
+    const sportName = this.normalizeSportName(sport.sport);
+
+    if (sport.sportId === 54 || sportName.includes('futbal') || sportName.includes('football') || sportName.includes('soccer')) {
+      return 'football';
+    }
+
+    if (sportName.includes('hokej') || sportName.includes('hockey')) {
+      return 'hockey';
+    }
+
+    if (sportName.includes('tenis') || sportName.includes('tennis')) {
+      return 'tennis';
+    }
+
+    return 'other';
+  }
+
+  private normalizeSportName(value: string): string {
+    return value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
   }
 }

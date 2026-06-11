@@ -1,0 +1,64 @@
+{
+  "toolbar": {
+    "offerOverview": "Prehľad ponuky",
+    "eyebrow": "Live offer viewer",
+    "title": "Doxxbet ponuka",
+    "language": "Výber jazyka",
+    "filters": "Filtre",
+    "refresh": "Obnoviť",
+    "highlightBest": "Označiť najvyšší kurz",
+    "nextAfter": "Ďalší po {{ rate }}"
+  },
+  "filters": {
+    "offerFilters": "Filtre ponuky",
+    "eyebrow": "Filtre",
+    "sports": "Športy",
+    "close": "Zatvoriť filtre",
+    "nav": "Filter športov a líg",
+    "leaguesInCategory": "Ligy v kategórii {{ category }}",
+    "leagueCount": "{{ count }} líg",
+    "all": "Všetky zápasy",
+    "football": "Futbal",
+    "hockey": "Hokej",
+    "tennis": "Tenis",
+    "other": "Ostatné športy",
+    "showAll": "Zobraziť všetko"
+  },
+  "summary": {
+    "label": "Statistiky ponuky",
+    "matches": "Zápasov",
+    "leagues": "Líg",
+    "filtered": "Vo filtri",
+    "highlightedOdd": "Označený kurz",
+    "selectedOdds": "Vybrané kurzy"
+  },
+  "betslip": {
+    "title": "Môj tiket",
+    "currentOdd": "Aktuálny kurz {{ rate }}",
+    "selectedCount": "{{ count }} vybrané",
+    "stakeAmount": "Suma stavky",
+    "potentialReturn": "Možná výhra",
+    "deleteOdd": "Vymazať kurz {{ tipType }} zo zápasu {{ eventName }}",
+    "hide": "Schovať",
+    "clear": "Zmazať tiket"
+  },
+  "state": {
+    "loading": "Načítavam zápasy a kurzy...",
+    "retry": "Skúsiť znova",
+    "emptyFilter": "Pre tento filter zatiaľ nie sú zápasy."
+  },
+  "sports": {
+    "list": "Zoznam zápasov podľa športu",
+    "sport": "Šport",
+    "matches": "{{ count }} zápasov",
+    "withOdd": "{{ count }} s kurzom",
+    "selectedOdds": "{{ count }} vybrané"
+  },
+  "table": {
+    "name": "Názov",
+    "date": "Dátum",
+    "sport": "Šport",
+    "region": "Región",
+    "league": "Liga"
+  }
+}

@@ -1,16 +1,41 @@
 @let vm = offerFacade.viewModel();
+@let displayedSports = offerFacade.displayedSports();
 
-<main class="offer-shell min-h-dvh">
-  <section class="offer-toolbar" aria-label="Prehlad ponuky">
+<main class="offer-shell min-h-dvh" [class.offer-shell--filters-open]="offerFacade.isFilterMenuOpen()">
+  <section class="offer-toolbar" [attr.aria-label]="'toolbar.offerOverview' | translate">
     <div class="offer-toolbar__brand">
       <span class="brand-mark" aria-hidden="true">DX</span>
       <div>
-        <p class="eyebrow">Live offer viewer</p>
-        <h1>Doxxbet ponuka</h1>
+        <p class="eyebrow">{{ 'toolbar.eyebrow' | translate }}</p>
+        <h1>{{ 'toolbar.title' | translate }}</h1>
       </div>
     </div>
 
     <div class="offer-toolbar__actions">
+      <div class="language-switch" [attr.aria-label]="'toolbar.language' | translate">
+        @for (language of languages; track language.key) {
+          <button
+            class="language-switch__option"
+            type="button"
+            [class.language-switch__option--active]="isLanguageActive(language.key)"
+            [attr.aria-pressed]="isLanguageActive(language.key)"
+            (click)="selectLanguage(language.key)"
+          >
+            <span aria-hidden="true">{{ language.flag }}</span>
+            <strong>{{ language.label }}</strong>
+          </button>
+        }
+      </div>
+
+      <button class="action-button action-button--secondary" type="button" (click)="offerFacade.toggleFilterMenu()">
+        @if (offerFacade.isFilterMenuOpen()) {
+          <svg lucidePanelLeftClose size="17"></svg>
+        } @else {
+          <svg lucidePanelLeftOpen size="17"></svg>
+        }
+        <span>{{ 'toolbar.filters' | translate }}</span>
+      </button>
+
       <button
         class="action-button action-button--secondary"
         type="button"
@@ -18,7 +43,7 @@
         [disabled]="vm.loading"
       >
         <svg lucideRefreshCw size="17"></svg>
-        <span>Obnovit</span>
+        <span>{{ 'toolbar.refresh' | translate }}</span>
       </button>
 
       <button
@@ -29,33 +54,118 @@
       >
         <svg lucideTrophy size="17"></svg>
         @if (vm.highlightedRate === null) {
-          <span>Oznacit najvyssi kurz</span>
+          <span>{{ 'toolbar.highlightBest' | translate }}</span>
         } @else {
-          <span>Dalsi po {{ offerFacade.formatOdd(vm.highlightedRate) }}</span>
+          <span>{{ 'toolbar.nextAfter' | translate: { rate: offerFacade.formatOdd(vm.highlightedRate) } }}</span>
         }
       </button>
     </div>
   </section>
 
-  <section class="summary-grid" aria-label="Statistiky ponuky">
+  <mat-sidenav-container
+    class="offer-layout"
+    [hasBackdrop]="offerFacade.filterSidenavMode() === 'over'"
+  >
+    <mat-sidenav
+      class="filter-sidebar"
+      [mode]="offerFacade.filterSidenavMode()"
+      [opened]="offerFacade.isFilterMenuOpen()"
+      [fixedInViewport]="offerFacade.filterSidenavMode() === 'over'"
+      (openedChange)="offerFacade.setFilterMenuOpen($event)"
+      [attr.aria-label]="'filters.offerFilters' | translate"
+    >
+      <header class="filter-sidebar__header">
+        <div>
+          <p class="eyebrow">{{ 'filters.eyebrow' | translate }}</p>
+          <h2>{{ 'filters.sports' | translate }}</h2>
+        </div>
+        <button
+          class="filter-close"
+          type="button"
+          (click)="offerFacade.hideFilterMenu()"
+          [attr.aria-label]="'filters.close' | translate"
+        >
+          <svg lucidePanelLeftClose size="18"></svg>
+        </button>
+      </header>
+
+      <nav class="filter-nav" [attr.aria-label]="'filters.nav' | translate">
+        @for (filter of offerFacade.sportFilters(); track filter.key) {
+          <button
+            class="filter-sport"
+            type="button"
+            [class.filter-sport--active]="offerFacade.isSportFilterActive(filter)"
+            [class.filter-sport--empty]="!filter.matchCount"
+            [class.filter-sport--expandable]="filter.leagues.length"
+            [attr.aria-expanded]="filter.leagues.length ? offerFacade.isSportFilterExpanded(filter) : null"
+            (click)="offerFacade.selectSportFilter(filter.key)"
+          >
+            <span class="filter-sport__icon" aria-hidden="true">
+              <svg lucideCircleDot size="14"></svg>
+            </span>
+            <span class="filter-sport__text">
+              <strong>{{ filter.translationKey | translate }}</strong>
+              <small>{{ 'filters.leagueCount' | translate: { count: filter.leagueCount } }}</small>
+            </span>
+            <span
+              class="filter-sport__toggle"
+              [class.filter-sport__toggle--empty]="!filter.leagues.length"
+              aria-hidden="true"
+            >
+              @if (filter.leagues.length) {
+                @if (offerFacade.isSportFilterExpanded(filter)) {
+                  <svg lucideChevronDown size="15"></svg>
+                } @else {
+                  <svg lucideChevronRight size="15"></svg>
+                }
+              }
+            </span>
+            <span class="filter-badge">{{ filter.matchCount }}</span>
+          </button>
+
+          @if (offerFacade.isSportFilterExpanded(filter)) {
+            <div class="filter-leagues" [attr.aria-label]="'filters.leaguesInCategory' | translate: { category: (filter.translationKey | translate) }">
+              @for (league of filter.leagues; track league.key) {
+                <button
+                  class="filter-league"
+                  type="button"
+                  [class.filter-league--active]="offerFacade.isLeagueFilterActive(league)"
+                  (click)="offerFacade.selectLeagueFilter(league)"
+                >
+                  <span>
+                    <strong>{{ league.league }}</strong>
+                    <small>{{ league.region }}</small>
+                  </span>
+                  <span class="filter-badge">{{ league.matchCount }}</span>
+                </button>
+              }
+            </div>
+          }
+        }
+      </nav>
+    </mat-sidenav>
+
+    <mat-sidenav-content class="offer-content">
+
+  <section class="summary-grid" [attr.aria-label]="'summary.label' | translate">
     <div class="summary-tile">
-      <span>Zapasov</span>
+      <span>{{ 'summary.matches' | translate }}</span>
       <strong>{{ vm.matchCount }}</strong>
     </div>
     <div class="summary-tile">
-      <span>Lig</span>
+      <span>{{ 'summary.leagues' | translate }}</span>
       <strong>{{ vm.leagueCount }}</strong>
     </div>
     <div class="summary-tile">
-      <span>Viditelne</span>
-      <strong>{{ offerFacade.visibleMatchCount() }}</strong>
+      <span>{{ 'summary.filtered' | translate }}</span>
+      <strong>{{ offerFacade.filteredMatchCount() }}</strong>
     </div>
     <div class="summary-tile">
-      <span>Oznaceny kurz</span>
+      <span>{{ 'summary.highlightedOdd' | translate }}</span>
       <strong>{{ offerFacade.formatOdd(vm.highlightedRate) }}</strong>
     </div>
     <div class="summary-tile">
-      <span>Vybrane kurzy</span>
+      <span>{{ 'summary.selectedOdds' | translate }}</span>
       <strong>{{ vm.selectedOdds.length }}</strong>
     </div>
   </section>
@@ -63,7 +173,7 @@
   @if (vm.selectedOdds.length) {
     @if (!offerFacade.isBetslipOpen()) {
       <button class="betslip-tab" type="button" (click)="offerFacade.showBetslip()">
-        <span>Moj tiket</span>
+        <span>{{ 'betslip.title' | translate }}</span>
         <strong>{{ vm.selectedOdds.length }}</strong>
       </button>
     }
@@ -72,18 +182,18 @@
       class="betslip-drawer"
       [class.betslip-drawer--open]="offerFacade.isBetslipOpen()"
       [attr.aria-hidden]="!offerFacade.isBetslipOpen()"
-      aria-label="Moj tiket"
+      [attr.aria-label]="'betslip.title' | translate"
     >
       <header class="betslip-drawer__header">
         <div>
-          <p class="eyebrow">Moj tiket</p>
-          <h2>Aktualny kurz {{ offerFacade.formatOdd(vm.selectedTotalRate) }}</h2>
+          <p class="eyebrow">{{ 'betslip.title' | translate }}</p>
+          <h2>{{ 'betslip.currentOdd' | translate: { rate: offerFacade.formatOdd(vm.selectedTotalRate) } }}</h2>
         </div>
-        <span>{{ vm.selectedOdds.length }} vybrane</span>
+        <span>{{ 'betslip.selectedCount' | translate: { count: vm.selectedOdds.length } }}</span>
       </header>
 
       <div class="stake-box">
-        <label for="stakeAmount">Suma stavky</label>
+        <label for="stakeAmount">{{ 'betslip.stakeAmount' | translate }}</label>
         <div class="stake-input">
           <input
             id="stakeAmount"
@@ -97,7 +207,7 @@
           <span>EUR</span>
         </div>
         <div class="stake-return">
-          <span>Mozna vyhra</span>
+          <span>{{ 'betslip.potentialReturn' | translate }}</span>
           <strong>{{ offerFacade.formatMoney(offerFacade.potentialReturn()) }}</strong>
         </div>
       </div>
@@ -111,7 +221,7 @@
               class="betslip-item__delete"
               type="button"
               (click)="offerFacade.removeOddSelection(selection)"
-              [attr.aria-label]="'Vymazat kurz ' + selection.tipType + ' zo zapasu ' + selection.eventName"
+              [attr.aria-label]="'betslip.deleteOdd' | translate: { tipType: selection.tipType, eventName: selection.eventName }"
             >
               <svg lucideTrash2 size="15"></svg>
             </button>
@@ -121,10 +231,10 @@
 
       <footer class="betslip-actions">
         <button class="action-button action-button--secondary" type="button" (click)="offerFacade.hideBetslip()">
-          Schovat
+          {{ 'betslip.hide' | translate }}
         </button>
         <button class="action-button action-button--danger" type="button" (click)="offerFacade.clearTicket()">
-          Zmazat tiket
+          {{ 'betslip.clear' | translate }}
         </button>
       </footer>
     </aside>
@@ -133,127 +243,145 @@
   @if (vm.loading && !vm.matchCount) {
     <section class="state-panel" aria-live="polite">
       <svg lucideSparkles size="22"></svg>
-      <p>Nacitavam zapasy a kurzy...</p>
+      <p>{{ 'state.loading' | translate }}</p>
     </section>
   } @else if (vm.error) {
     <section class="state-panel state-panel--error" aria-live="assertive">
       <p>{{ vm.error }}</p>
       <button class="action-button action-button--primary" type="button" (click)="offerFacade.reloadOffers()">
         <svg lucideRefreshCw size="17"></svg>
-        <span>Skusit znova</span>
+        <span>{{ 'state.retry' | translate }}</span>
+      </button>
+    </section>
+  } @else if (!displayedSports.length) {
+    <section class="state-panel" aria-live="polite">
+      <svg lucideListFilter size="22"></svg>
+      <p>{{ 'state.emptyFilter' | translate }}</p>
+      <button class="action-button action-button--primary" type="button" (click)="offerFacade.clearFilters()">
+        <span>{{ 'filters.showAll' | translate }}</span>
       </button>
     </section>
   } @else {
-    <section class="sports-list" aria-label="Zoznam zapasov podla sportu">
-      @for (sport of vm.sports; track sport.sportId; let sportIndex = $index) {
-        <article class="sport-section" [style.--sport-accent]="offerFacade.sportAccent(sportIndex)">
-          <header class="sport-heading">
-            <div>
-              <p class="eyebrow">Sport</p>
-              <h2>{{ sport.sport }}</h2>
-            </div>
-            <span>{{ sport.matchCount }} zapasov</span>
-          </header>
+    <mat-accordion class="sports-list" multi [attr.aria-label]="'sports.list' | translate">
+      @for (sport of displayedSports; track sport.sportId; let sportIndex = $index) {
+        <mat-expansion-panel
+          class="sport-section"
+          [expanded]="offerFacade.isSportPanelExpanded(sport, sportIndex)"
+          [style.--sport-accent]="offerFacade.sportAccent(sportIndex)"
+        >
+          <mat-expansion-panel-header class="sport-heading">
+            <mat-panel-title>
+              <div>
+                <p class="eyebrow">{{ 'sports.sport' | translate }}</p>
+                <h2>{{ sport.sport }}</h2>
+              </div>
+            </mat-panel-title>
+            <mat-panel-description>
+              <span>{{ 'sports.matches' | translate: { count: sport.matchCount } }}</span>
+            </mat-panel-description>
+          </mat-expansion-panel-header>
 
           <div class="league-stack">
             @for (league of sport.leagues; track league.key) {
-              @let hidden = offerFacade.isLeagueHidden(league);
-
-              <section class="league-table" [class.league-table--collapsed]="hidden">
-                <header class="league-table__header">
-                  <div class="league-table__title">
+              <mat-expansion-panel
+                class="league-table"
+                [expanded]="offerFacade.isLeaguePanelExpanded(league)"
+                (opened)="offerFacade.expandLeague(league)"
+                (closed)="offerFacade.collapseLeague(league)"
+              >
+                <mat-expansion-panel-header class="league-table__header">
+                  <mat-panel-title class="league-table__title">
                     <span class="league-dot" aria-hidden="true"></span>
                     <div>
                       <h3>{{ league.league }}</h3>
                       <p>{{ league.region }} / {{ league.sport }}</p>
                     </div>
-                  </div>
+                  </mat-panel-title>
 
-                  <div class="league-table__meta">
-                    <span>{{ league.matchCount }} zapasov</span>
-                    <button
-                      class="icon-button"
-                      type="button"
-                      (click)="offerFacade.toggleLeague(league)"
-                      [attr.aria-expanded]="!hidden"
-                      [attr.aria-label]="hidden ? 'Zobrazit ligu ' + league.league : 'Skryt ligu ' + league.league"
-                    >
-                      @if (hidden) {
-                        <svg lucideChevronDown size="18"></svg>
-                      } @else {
-                        <svg lucideChevronUp size="18"></svg>
-                      }
-                    </button>
-                  </div>
-                </header>
+                  @let selectedOddCount = offerFacade.selectedOddCountInLeague(league);
 
-                @if (!hidden) {
-                  <div class="matches-table" role="table" [attr.aria-label]="league.league">
-                    <div class="match-row match-row--head" role="row">
-                      <div role="columnheader">Nazov</div>
-                      <div role="columnheader">Datum</div>
-                      <div role="columnheader">Sport</div>
-                      <div role="columnheader">Region</div>
-                      <div role="columnheader">Liga</div>
-                      @for (tipType of offerFacade.tipTypes; track tipType) {
-                        <div class="odd-head" role="columnheader">{{ tipType }}</div>
-                      }
-                    </div>
+                  <mat-panel-description class="league-table__meta">
+                    <span>{{ 'sports.matches' | translate: { count: league.matchCount } }}</span>
+                    @if (selectedOddCount) {
+                      <span class="league-table__selected-count">
+                        {{ 'sports.selectedOdds' | translate: { count: selectedOddCount } }}
+                      </span>
+                    }
+                    @if (vm.highlightedRate !== null && league.highlightedMatchCount) {
+                      <span class="league-table__highlight-count">
+                        {{ 'sports.withOdd' | translate: { count: league.highlightedMatchCount } }}
+                      </span>
+                    }
+                  </mat-panel-description>
+                </mat-expansion-panel-header>
 
-                    @for (match of league.matches; track match.eventChanceTypeId) {
-                      <div class="match-row" role="row">
-                        <div class="match-cell match-cell--event" role="cell">
-                          <strong>{{ match.name }}</strong>
-                          <span>{{ match.formattedDate }} / {{ match.region }}</span>
-                        </div>
-                        <div class="match-cell" role="cell">
-                          <span class="cell-label">Datum</span>
-                          {{ match.formattedDate }}
-                        </div>
-                        <div class="match-cell" role="cell">
-                          <span class="cell-label">Sport</span>
-                          {{ match.sport }}
-                        </div>
-                        <div class="match-cell" role="cell">
-                          <span class="cell-label">Region</span>
-                          {{ match.region }}
-                        </div>
-                        <div class="match-cell" role="cell">
-                          <span class="cell-label">Liga</span>
-                          {{ match.league }}
-                        </div>
-
-                        @for (tipType of offerFacade.tipTypes; track tipType) {
-                          @let odd = match.odds[tipType];
-
-                          <div class="odd-cell" role="cell">
-                            @if (odd) {
-                              <button
-                                class="odd-button"
-                                type="button"
-                                [appHighlightOdd]="offerFacade.isOddHighlighted(odd)"
-                                [class.odd-selected]="offerFacade.isOddSelected(odd)"
-                                [disabled]="!offerFacade.isOddSelectable(odd)"
-                                [attr.aria-pressed]="offerFacade.isOddSelected(odd)"
-                                (click)="offerFacade.toggleOddSelection(match, odd)"
-                              >
-                                <span class="odd-cell__tip">{{ tipType }}</span>
-                                <span class="odd-cell__value">{{ offerFacade.formatOdd(odd.rate) }}</span>
-                              </button>
-                            } @else {
-                              <span class="odd-cell__empty">-</span>
-                            }
-                          </div>
-                        }
-                      </div>
+                <div class="matches-table" role="table" [attr.aria-label]="league.league">
+                  <div class="match-row match-row--head" role="row">
+                    <div role="columnheader">{{ 'table.name' | translate }}</div>
+                    <div role="columnheader">{{ 'table.date' | translate }}</div>
+                    <div role="columnheader">{{ 'table.sport' | translate }}</div>
+                    <div role="columnheader">{{ 'table.region' | translate }}</div>
+                    <div role="columnheader">{{ 'table.league' | translate }}</div>
+                    @for (tipType of offerFacade.tipTypes; track tipType) {
+                      <div class="odd-head" role="columnheader">{{ tipType }}</div>
                     }
                   </div>
-                }
-              </section>
+
+                  @for (match of league.matches; track match.eventChanceTypeId) {
+                    <div class="match-row" role="row">
+                      <div class="match-cell match-cell--event" role="cell">
+                        <strong>{{ match.name }}</strong>
+                        <span class="match-cell__meta">{{ match.formattedDate }} / {{ match.region }}</span>
+                      </div>
+                      <div class="match-cell" role="cell">
+                        <span class="cell-label">{{ 'table.date' | translate }}</span>
+                        {{ match.formattedDate }}
+                      </div>
+                      <div class="match-cell" role="cell">
+                        <span class="cell-label">{{ 'table.sport' | translate }}</span>
+                        {{ match.sport }}
+                      </div>
+                      <div class="match-cell" role="cell">
+                        <span class="cell-label">{{ 'table.region' | translate }}</span>
+                        {{ match.region }}
+                      </div>
+                      <div class="match-cell" role="cell">
+                        <span class="cell-label">{{ 'table.league' | translate }}</span>
+                        {{ match.league }}
+                      </div>
+
+                      @for (tipType of offerFacade.tipTypes; track tipType) {
+                        @let odd = match.odds[tipType];
+
+                        <div class="odd-cell" role="cell">
+                          @if (odd) {
+                            <button
+                              class="odd-button"
+                              type="button"
+                              [appHighlightOdd]="offerFacade.isOddHighlighted(odd)"
+                              [class.odd-selected]="offerFacade.isOddSelected(odd)"
+                              [disabled]="!offerFacade.isOddSelectable(odd)"
+                              [attr.aria-pressed]="offerFacade.isOddSelected(odd)"
+                              (click)="offerFacade.toggleOddSelection(match, odd)"
+                            >
+                              <span class="odd-cell__tip">{{ tipType }}</span>
+                              <span class="odd-cell__value">{{ offerFacade.formatOdd(odd.rate) }}</span>
+                            </button>
+                          } @else {
+                            <span class="odd-cell__empty">-</span>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </mat-expansion-panel>
             }
           </div>
-        </article>
+        </mat-expansion-panel>
       }
-    </section>
+    </mat-accordion>
   }
+    </mat-sidenav-content>
+  </mat-sidenav-container>
 </main>

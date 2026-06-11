@@ -37,7 +37,6 @@ export const offerReducer = createReducer(
     error: null,
     highlightedRate: null,
     hiddenLeagueKeys: [],
-    selectedOdds: [],
   })),
   on(OfferActions.loadOffersFailure, (state, { error }) => ({
     ...state,
@@ -63,6 +62,7 @@ export const offerReducer = createReducer(
     return {
       ...state,
       highlightedRate: nextRate,
+      hiddenLeagueKeys: [],
     };
   }),
   on(OfferActions.toggleOddSelection, (state, { selection }) => {

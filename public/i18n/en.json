@@ -1,0 +1,64 @@
+{
+  "toolbar": {
+    "offerOverview": "Offer overview",
+    "eyebrow": "Live offer viewer",
+    "title": "Doxxbet offer",
+    "language": "Language selector",
+    "filters": "Filters",
+    "refresh": "Refresh",
+    "highlightBest": "Mark highest odd",
+    "nextAfter": "Next after {{ rate }}"
+  },
+  "filters": {
+    "offerFilters": "Offer filters",
+    "eyebrow": "Filters",
+    "sports": "Sports",
+    "close": "Close filters",
+    "nav": "Sports and leagues filter",
+    "leaguesInCategory": "Leagues in {{ category }}",
+    "leagueCount": "{{ count }} leagues",
+    "all": "All matches",
+    "football": "Football",
+    "hockey": "Hockey",
+    "tennis": "Tennis",
+    "other": "Other sports",
+    "showAll": "Show all"
+  },
+  "summary": {
+    "label": "Offer statistics",
+    "matches": "Matches",
+    "leagues": "Leagues",
+    "filtered": "In filter",
+    "highlightedOdd": "Highlighted odd",
+    "selectedOdds": "Selected odds"
+  },
+  "betslip": {
+    "title": "My betslip",
+    "currentOdd": "Current odd {{ rate }}",
+    "selectedCount": "{{ count }} selected",
+    "stakeAmount": "Stake amount",
+    "potentialReturn": "Potential return",
+    "deleteOdd": "Remove odd {{ tipType }} from match {{ eventName }}",
+    "hide": "Hide",
+    "clear": "Clear betslip"
+  },
+  "state": {
+    "loading": "Loading matches and odds...",
+    "retry": "Try again",
+    "emptyFilter": "There are no matches for this filter yet."
+  },
+  "sports": {
+    "list": "Match list by sport",
+    "sport": "Sport",
+    "matches": "{{ count }} matches",
+    "withOdd": "{{ count }} with odd",
+    "selectedOdds": "{{ count }} selected"
+  },
+  "table": {
+    "name": "Name",
+    "date": "Date",
+    "sport": "Sport",
+    "region": "Region",
+    "league": "League"
+  }
+}
