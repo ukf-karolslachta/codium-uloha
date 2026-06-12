@@ -1,0 +1,13 @@
+<main class="not-found-shell">
+  <section class="not-found-panel" aria-live="polite">
+    <span class="not-found-panel__code">404</span>
+    <p class="eyebrow">{{ 'notFound.eyebrow' | translate }}</p>
+    <h1>{{ 'notFound.title' | translate }}</h1>
+    <p class="not-found-panel__text">
+      {{ 'notFound.description' | translate: { seconds: secondsUntilRedirect() } }}
+    </p>
+    <a class="not-found-panel__action" routerLink="/offer">
+      {{ 'notFound.backToOffer' | translate }}
+    </a>
+  </section>
+</main>

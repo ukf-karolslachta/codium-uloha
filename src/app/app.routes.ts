@@ -1,6 +1,4 @@
 import { Routes } from '@angular/router';
-import { invalidRouteGuard } from './guard/invalid-route.guard';
-import { offerDataGuard } from './guard/offer-data.guard';
 
 export const routes: Routes = [
   {
@@ -10,14 +8,16 @@ export const routes: Routes = [
   },
   {
     path: 'offer',
-    canActivate: [offerDataGuard],
     loadComponent: () =>
       import('./modules/main-page/main-page.component').then((component) => component.MainPageComponent),
   },
   {
-    path: '**',
-    canActivate: [invalidRouteGuard],
+    path: 'not-found',
     loadComponent: () =>
       import('./modules/not-found-page/not-found-page.component').then((component) => component.NotFoundPageComponent),
+  },
+  {
+    path: '**',
+    redirectTo: 'not-found',
   },
 ];

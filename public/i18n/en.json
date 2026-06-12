@@ -60,5 +60,11 @@
     "sport": "Sport",
     "region": "Region",
     "league": "League"
+  },
+  "notFound": {
+    "eyebrow": "Page not found",
+    "title": "This address does not exist",
+    "description": "We will redirect you back to the offer in {{ seconds }}s.",
+    "backToOffer": "Back to offer"
   }
 }

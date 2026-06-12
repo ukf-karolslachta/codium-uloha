@@ -60,5 +60,11 @@
     "sport": "Šport",
     "region": "Región",
     "league": "Liga"
+  },
+  "notFound": {
+    "eyebrow": "Stránka sa nenašla",
+    "title": "Táto adresa neexistuje",
+    "description": "O {{ seconds }} s ťa presmerujeme späť na ponuku.",
+    "backToOffer": "Späť na ponuku"
   }
 }

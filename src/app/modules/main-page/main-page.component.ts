@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -41,7 +41,7 @@ type AppLanguage = 'sk' | 'en';
   styleUrl: './main-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MainPageComponent {
+export class MainPageComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   protected readonly offerFacade = inject(OfferFacadeService);
   protected readonly languages: Array<{ key: AppLanguage; label: string; flag: string }> = [
@@ -52,6 +52,10 @@ export class MainPageComponent {
 
   constructor() {
     this.translate.use(this.currentLanguage());
+  }
+
+  ngOnInit(): void {
+    this.offerFacade.loadOffersIfNeeded();
   }
 
   protected selectLanguage(language: AppLanguage): void {

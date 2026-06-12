@@ -1,0 +1,151 @@
+{
+  "EventChanceTypes": [
+    {
+      "EventChanceTypeID": 1001,
+      "EventDate": "2026-06-12T18:00:00",
+      "EventID": 501,
+      "EventName": "Slovan Bratislava - Kosice",
+      "LeagueCupID": 10,
+      "RegionID": 1,
+      "SportID": 54
+    },
+    {
+      "EventChanceTypeID": 1002,
+      "EventDate": "2026-06-12T20:00:00",
+      "EventID": 502,
+      "EventName": "Trencin - Zilina",
+      "LeagueCupID": 10,
+      "RegionID": 1,
+      "SportID": 54
+    },
+    {
+      "EventChanceTypeID": 2001,
+      "EventDate": "2026-06-13T16:00:00",
+      "EventID": 601,
+      "EventName": "Nitra - Poprad",
+      "LeagueCupID": 20,
+      "RegionID": 1,
+      "SportID": 7
+    }
+  ],
+  "Labels": {
+    "LC_10": {
+      "ID": 10,
+      "Name": "Nike liga",
+      "Typ": "LC"
+    },
+    "LC_20": {
+      "ID": 20,
+      "Name": "Extraliga",
+      "Typ": "LC"
+    },
+    "RE_1": {
+      "ID": 1,
+      "Name": "Slovensko",
+      "Typ": "RE"
+    },
+    "SP_7": {
+      "ID": 7,
+      "Name": "Hokej",
+      "Typ": "SP"
+    },
+    "SP_54": {
+      "ID": 54,
+      "Name": "Futbal",
+      "Typ": "SP"
+    }
+  },
+  "Odds": {
+    "1001-1": {
+      "EventChanceTypeID": 1001,
+      "OddsID": 9001,
+      "OddsRate": 1.72,
+      "Status": "active",
+      "TipType": "1"
+    },
+    "1001-X": {
+      "EventChanceTypeID": 1001,
+      "OddsID": 9002,
+      "OddsRate": 3.5,
+      "Status": "active",
+      "TipType": "X"
+    },
+    "1001-2": {
+      "EventChanceTypeID": 1001,
+      "OddsID": 9003,
+      "OddsRate": 4.2,
+      "Status": "active",
+      "TipType": "2"
+    },
+    "1001-1X": {
+      "EventChanceTypeID": 1001,
+      "OddsID": 9004,
+      "OddsRate": 1.16,
+      "Status": "active",
+      "TipType": "1X"
+    },
+    "1001-X2": {
+      "EventChanceTypeID": 1001,
+      "OddsID": 9005,
+      "OddsRate": 1.9,
+      "Status": "active",
+      "TipType": "X2"
+    },
+    "1002-1": {
+      "EventChanceTypeID": 1002,
+      "OddsID": 9011,
+      "OddsRate": 2.1,
+      "Status": "active",
+      "TipType": "1"
+    },
+    "1002-X": {
+      "EventChanceTypeID": 1002,
+      "OddsID": 9012,
+      "OddsRate": 3.2,
+      "Status": "active",
+      "TipType": "X"
+    },
+    "1002-2": {
+      "EventChanceTypeID": 1002,
+      "OddsID": 9013,
+      "OddsRate": 2.95,
+      "Status": "active",
+      "TipType": "2"
+    },
+    "1002-1X": {
+      "EventChanceTypeID": 1002,
+      "OddsID": 9014,
+      "OddsRate": 1.33,
+      "Status": "active",
+      "TipType": "1X"
+    },
+    "1002-X2": {
+      "EventChanceTypeID": 1002,
+      "OddsID": 9015,
+      "OddsRate": 1.67,
+      "Status": "active",
+      "TipType": "X2"
+    },
+    "2001-1": {
+      "EventChanceTypeID": 2001,
+      "OddsID": 9021,
+      "OddsRate": 1.6,
+      "Status": "active",
+      "TipType": "1"
+    },
+    "2001-X": {
+      "EventChanceTypeID": 2001,
+      "OddsID": 9022,
+      "OddsRate": 4.0,
+      "Status": "active",
+      "TipType": "X"
+    },
+    "2001-2": {
+      "EventChanceTypeID": 2001,
+      "OddsID": 9023,
+      "OddsRate": 3.8,
+      "Status": "active",
+      "TipType": "2"
+    }
+  }
+}
