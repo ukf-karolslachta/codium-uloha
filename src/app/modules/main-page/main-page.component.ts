@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
@@ -33,7 +36,10 @@ type AppLanguage = 'sk' | 'en';
     LucideSparkles,
     LucideTrash2,
     LucideTrophy,
+    MatButtonModule,
     MatExpansionModule,
+    MatFormFieldModule,
+    MatInputModule,
     MatSidenavModule,
     TranslatePipe,
   ],

@@ -224,9 +224,10 @@
           </header>
 
           <div class="stake-box">
-            <label for="stakeAmount">{{ 'betslip.stakeAmount' | translate }}</label>
-            <div class="stake-input">
+            <mat-form-field class="stake-input" appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'betslip.stakeAmount' | translate }}</mat-label>
               <input
+                matInput
                 id="stakeAmount"
                 inputmode="decimal"
                 min="0"
@@ -235,8 +236,8 @@
                 [value]="offerFacade.stakeAmount()"
                 (input)="offerFacade.updateStakeAmount($any($event.target).value)"
               />
-              <span>EUR</span>
-            </div>
+              <span matTextSuffix>EUR</span>
+            </mat-form-field>
             <div class="stake-return">
               <span>{{ 'betslip.potentialReturn' | translate }}</span>
               <strong>{{ offerFacade.formatMoney(offerFacade.potentialReturn()) }}</strong>
@@ -251,6 +252,7 @@
                   >{{ selection.tipType }} / {{ offerFacade.formatOdd(selection.rate) }}</strong
                 >
                 <button
+                  mat-icon-button
                   class="betslip-item__delete"
                   type="button"
                   (click)="offerFacade.removeOddSelection(selection)"
@@ -267,14 +269,16 @@
 
           <footer class="betslip-actions">
             <button
-              class="action-button action-button--secondary"
+              mat-stroked-button
+              class="betslip-action-button"
               type="button"
               (click)="offerFacade.hideBetslip()"
             >
               {{ 'betslip.hide' | translate }}
             </button>
             <button
-              class="action-button action-button--danger"
+              mat-flat-button
+              class="betslip-action-button betslip-action-button--danger"
               type="button"
               (click)="offerFacade.clearTicket()"
             >
@@ -327,6 +331,8 @@
               [attr.data-sport-id]="sport.sportId"
               [expanded]="offerFacade.isSportPanelExpanded(sport, sportIndex)"
               [style.--sport-accent]="offerFacade.sportAccent(sportIndex)"
+              (opened)="offerFacade.expandSportPanel(sport)"
+              (closed)="offerFacade.collapseSportPanel(sport)"
             >
               <mat-expansion-panel-header class="sport-heading">
                 <mat-panel-title>
@@ -402,6 +408,7 @@
                           class="match-row"
                           data-cy="match-row"
                           role="row"
+                          [class.match-row--selected]="offerFacade.isMatchSelected(match)"
                           [attr.data-event-chance-type-id]="match.eventChanceTypeId"
                         >
                           <div class="match-cell match-cell--event" role="cell">

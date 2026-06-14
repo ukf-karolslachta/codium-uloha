@@ -14,13 +14,13 @@ import {
   SelectedOdd,
   SportFilterKey,
   SportGroup,
-} from '../modules/main-page/interfaces/offer-view.interface';
-import { OfferActions } from '../modules/main-page/store/offer.actions';
+} from '../interfaces/offer.interface';
+import { OfferActions } from './store/offer.actions';
 import {
   selectOfferHasResponse,
   selectOfferLoading,
   selectOfferViewModel,
-} from '../modules/main-page/store/offer.selectors';
+} from './store/offer.selectors';
 
 @Injectable({ providedIn: 'root' })
 export class OfferFacadeService {
@@ -41,14 +41,23 @@ export class OfferFacadeService {
     this.breakpointObserver.observe('(max-width: 920px)').pipe(map((state) => state.matches)),
     { initialValue: false },
   );
-  readonly filterSidenavMode = computed<MatDrawerMode>(() => (this.isFilterSidenavOver() ? 'over' : 'side'));
+  readonly filterSidenavMode = computed<MatDrawerMode>(() =>
+    this.isFilterSidenavOver() ? 'over' : 'side',
+  );
   readonly selectedSportFilter = signal<SportFilterKey>('all');
   readonly selectedLeagueFilterKey = signal<string | null>(null);
   readonly expandedSportFilterKey = signal<SportFilterKey | null>(null);
+  readonly expandedSportPanelIds = signal<ReadonlySet<number>>(new Set());
+  readonly closedSportPanelIds = signal<ReadonlySet<number>>(new Set());
   readonly isBetslipOpen = signal(false);
   readonly stakeAmount = signal(0);
   readonly hiddenLeagueKeys = computed(() => new Set(this.viewModel().hiddenLeagueKeys));
-  readonly selectedOddIds = computed(() => new Set(this.viewModel().selectedOdds.map((odd) => odd.oddsId)));
+  readonly selectedOddIds = computed(
+    () => new Set(this.viewModel().selectedOdds.map((odd) => odd.oddsId)),
+  );
+  readonly selectedEventChanceTypeIds = computed(
+    () => new Set(this.viewModel().selectedOdds.map((odd) => odd.eventChanceTypeId)),
+  );
   readonly sportFilters = computed(() => this.createSportFilters(this.viewModel().sports));
   readonly displayedSports = computed(() => this.filterSports(this.viewModel().sports));
   readonly filteredMatchCount = computed(() =>
@@ -79,6 +88,14 @@ export class OfferFacadeService {
     this.selectedSportFilter.set('all');
     this.selectedLeagueFilterKey.set(null);
     this.expandedSportFilterKey.set(null);
+    this.closedSportPanelIds.set(new Set());
+    this.expandedSportPanelIds.set(
+      new Set(
+        this.viewModel()
+          .sports.filter((sport) => sport.highlightedMatchCount > 0)
+          .map((sport) => sport.sportId),
+      ),
+    );
   }
 
   toggleFilterMenu(): void {
@@ -102,11 +119,16 @@ export class OfferFacadeService {
       return;
     }
 
-    this.expandedSportFilterKey.update((expandedKey) => (expandedKey === filterKey ? null : filterKey));
+    this.expandedSportFilterKey.update((expandedKey) =>
+      expandedKey === filterKey ? null : filterKey,
+    );
   }
 
-  selectLeagueFilter(league: LeagueGroup | { key: string; sportFilterKey?: Exclude<SportFilterKey, 'all'> }): void {
-    const sportFilterKey = 'sportFilterKey' in league && league.sportFilterKey ? league.sportFilterKey : 'football';
+  selectLeagueFilter(
+    league: LeagueGroup | { key: string; sportFilterKey?: Exclude<SportFilterKey, 'all'> },
+  ): void {
+    const sportFilterKey =
+      'sportFilterKey' in league && league.sportFilterKey ? league.sportFilterKey : 'football';
 
     this.selectedSportFilter.set(sportFilterKey);
     this.expandedSportFilterKey.set(sportFilterKey);
@@ -174,7 +196,9 @@ export class OfferFacadeService {
   removeOddSelection(selection: SelectedOdd): void {
     const shouldCloseTicket = this.viewModel().selectedOdds.length <= 1;
 
-    this.store.dispatch(OfferActions.removeOddSelection({ eventChanceTypeId: selection.eventChanceTypeId }));
+    this.store.dispatch(
+      OfferActions.removeOddSelection({ eventChanceTypeId: selection.eventChanceTypeId }),
+    );
 
     if (shouldCloseTicket) {
       this.stakeAmount.set(0);
@@ -184,7 +208,9 @@ export class OfferFacadeService {
 
   updateStakeAmount(value: string): void {
     const normalizedValue = Number(value.replace(',', '.'));
-    this.stakeAmount.set(Number.isFinite(normalizedValue) && normalizedValue > 0 ? normalizedValue : 0);
+    this.stakeAmount.set(
+      Number.isFinite(normalizedValue) && normalizedValue > 0 ? normalizedValue : 0,
+    );
   }
 
   isLeagueHidden(league: LeagueGroup): boolean {
@@ -203,8 +229,38 @@ export class OfferFacadeService {
     return filter.leagues.length > 0 && this.expandedSportFilterKey() === filter.key;
   }
 
+  expandSportPanel(sport: SportGroup): void {
+    this.expandedSportPanelIds.update((sportIds) => new Set(sportIds).add(sport.sportId));
+    this.closedSportPanelIds.update((sportIds) => {
+      const nextSportIds = new Set(sportIds);
+      nextSportIds.delete(sport.sportId);
+
+      return nextSportIds;
+    });
+  }
+
+  collapseSportPanel(sport: SportGroup): void {
+    this.expandedSportPanelIds.update((sportIds) => {
+      const nextSportIds = new Set(sportIds);
+      nextSportIds.delete(sport.sportId);
+
+      return nextSportIds;
+    });
+    this.closedSportPanelIds.update((sportIds) => new Set(sportIds).add(sport.sportId));
+  }
+
   isSportPanelExpanded(sport: SportGroup, index: number): boolean {
-    return this.viewModel().highlightedRate !== null ? sport.highlightedMatchCount > 0 : index === 0;
+    if (this.expandedSportPanelIds().has(sport.sportId)) {
+      return true;
+    }
+
+    if (this.closedSportPanelIds().has(sport.sportId)) {
+      return false;
+    }
+
+    return this.viewModel().highlightedRate !== null
+      ? sport.highlightedMatchCount > 0
+      : index === 0;
   }
 
   isLeaguePanelExpanded(league: LeagueGroup): boolean {
@@ -221,13 +277,17 @@ export class OfferFacadeService {
     return odd !== null && this.selectedOddIds().has(odd.oddsId);
   }
 
+  isMatchSelected(match: OfferMatch): boolean {
+    return this.selectedEventChanceTypeIds().has(match.eventChanceTypeId);
+  }
+
   isOddHighlighted(odd: OddCell | null): boolean {
     const highlightedRate = this.viewModel().highlightedRate;
     return odd !== null && highlightedRate !== null && odd.rate === highlightedRate;
   }
 
   selectedOddCountInLeague(league: LeagueGroup): number {
-    const selectedEventIds = new Set(this.viewModel().selectedOdds.map((selection) => selection.eventChanceTypeId));
+    const selectedEventIds = this.selectedEventChanceTypeIds();
 
     return league.matches.reduce(
       (total, match) => total + (selectedEventIds.has(match.eventChanceTypeId) ? 1 : 0),
@@ -249,17 +309,20 @@ export class OfferFacadeService {
   }
 
   private createSportFilters(sports: SportGroup[]): FilterSportItem[] {
-    const preparedFilters: Array<Omit<FilterSportItem, 'matchCount' | 'leagueCount' | 'leagues'>> = [
-      { key: 'all', label: 'Vsetky zapasy', translationKey: 'filters.all' },
-      { key: 'football', label: 'Futbal', translationKey: 'filters.football' },
-      { key: 'hockey', label: 'Hokej', translationKey: 'filters.hockey' },
-      { key: 'tennis', label: 'Tenis', translationKey: 'filters.tennis' },
-      { key: 'other', label: 'Ostatne sporty', translationKey: 'filters.other' },
-    ];
+    const preparedFilters: Array<Omit<FilterSportItem, 'matchCount' | 'leagueCount' | 'leagues'>> =
+      [
+        { key: 'all', label: 'Vsetky zapasy', translationKey: 'filters.all' },
+        { key: 'football', label: 'Futbal', translationKey: 'filters.football' },
+        { key: 'hockey', label: 'Hokej', translationKey: 'filters.hockey' },
+        { key: 'tennis', label: 'Tenis', translationKey: 'filters.tennis' },
+        { key: 'other', label: 'Ostatne sporty', translationKey: 'filters.other' },
+      ];
 
     return preparedFilters.map((filter) => {
       const matchingSports =
-        filter.key === 'all' ? sports : sports.filter((sport) => this.getSportFilterKey(sport) === filter.key);
+        filter.key === 'all'
+          ? sports
+          : sports.filter((sport) => this.getSportFilterKey(sport) === filter.key);
       let leagues: FilterLeagueItem[] = [];
 
       if (filter.key !== 'all') {
@@ -275,7 +338,10 @@ export class OfferFacadeService {
               matchCount: league.matchCount,
             })),
           )
-          .sort((left, right) => right.matchCount - left.matchCount || left.league.localeCompare(right.league));
+          .sort(
+            (left, right) =>
+              right.matchCount - left.matchCount || left.league.localeCompare(right.league),
+          );
       }
 
       return {
@@ -292,7 +358,10 @@ export class OfferFacadeService {
     const selectedLeagueKey = this.selectedLeagueFilterKey();
 
     return sports
-      .filter((sport) => selectedSportFilter === 'all' || this.getSportFilterKey(sport) === selectedSportFilter)
+      .filter(
+        (sport) =>
+          selectedSportFilter === 'all' || this.getSportFilterKey(sport) === selectedSportFilter,
+      )
       .map((sport) => {
         const leagues = selectedLeagueKey
           ? sport.leagues.filter((league) => league.key === selectedLeagueKey)
@@ -306,7 +375,10 @@ export class OfferFacadeService {
   private createSportWithLeagues(sport: SportGroup, leagues: LeagueGroup[]): SportGroup {
     return {
       ...sport,
-      highlightedMatchCount: leagues.reduce((total, league) => total + league.highlightedMatchCount, 0),
+      highlightedMatchCount: leagues.reduce(
+        (total, league) => total + league.highlightedMatchCount,
+        0,
+      ),
       leagues,
       matchCount: leagues.reduce((total, league) => total + league.matchCount, 0),
     };
@@ -315,7 +387,12 @@ export class OfferFacadeService {
   private getSportFilterKey(sport: SportGroup): Exclude<SportFilterKey, 'all'> {
     const sportName = this.normalizeSportName(sport.sport);
 
-    if (sport.sportId === 54 || sportName.includes('futbal') || sportName.includes('football') || sportName.includes('soccer')) {
+    if (
+      sport.sportId === 54 ||
+      sportName.includes('futbal') ||
+      sportName.includes('football') ||
+      sportName.includes('soccer')
+    ) {
       return 'football';
     }
 

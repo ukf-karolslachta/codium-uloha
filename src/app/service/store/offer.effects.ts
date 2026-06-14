@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { catchError, map, of, switchMap } from 'rxjs';
-import { OfferApiService } from '../../../service/offer-api.service';
+import { OfferApiService } from '../offer-api.service';
 import { OfferActions } from './offer.actions';
 
 @Injectable()
@@ -15,7 +15,9 @@ export class OfferEffects {
       switchMap(() =>
         this.offerApi.getOffer().pipe(
           map((response) => OfferActions.loadOffersSuccess({ response })),
-          catchError((error: unknown) => of(OfferActions.loadOffersFailure({ error: getErrorMessage(error) }))),
+          catchError((error: unknown) =>
+            of(OfferActions.loadOffersFailure({ error: getErrorMessage(error) })),
+          ),
         ),
       ),
     ),

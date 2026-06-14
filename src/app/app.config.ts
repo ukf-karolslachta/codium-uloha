@@ -8,8 +8,8 @@ import { provideEffects } from '@ngrx/effects';
 import { provideStore } from '@ngrx/store';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import { routes } from './app.routes';
-import { OfferEffects } from './modules/main-page/store/offer.effects';
-import { offerFeatureKey, offerReducer } from './modules/main-page/store/offer.reducer';
+import { OfferEffects } from './service/store/offer.effects';
+import { offerFeatureKey, offerReducer } from './service/store/offer.reducer';
 
 export const appConfig: ApplicationConfig = {
   providers: [

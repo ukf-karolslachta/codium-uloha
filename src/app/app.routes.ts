@@ -8,13 +8,15 @@ export const routes: Routes = [
   },
   {
     path: 'offer',
-    loadComponent: () =>
-      import('./modules/main-page/main-page.component').then((component) => component.MainPageComponent),
+    loadChildren: () =>
+      import('./modules/main-page/main-page.routes').then((route) => route.MAIN_PAGE_ROUTES),
   },
   {
     path: 'not-found',
-    loadComponent: () =>
-      import('./modules/not-found-page/not-found-page.component').then((component) => component.NotFoundPageComponent),
+    loadChildren: () =>
+      import('./modules/not-found-page/not-found-page.routes').then(
+        (route) => route.NOT_FOUND_PAGE_ROUTES,
+      ),
   },
   {
     path: '**',

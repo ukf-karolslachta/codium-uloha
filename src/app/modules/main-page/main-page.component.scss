@@ -6,8 +6,7 @@
 
 .offer-shell {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0, rgba(244, 247, 246, 0.96) 260px),
-    #eef3f1;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0, rgba(244, 247, 246, 0.96) 260px), #eef3f1;
   padding: clamp(16px, 3vw, 34px);
 }
 
@@ -555,14 +554,26 @@ h3 {
   position: fixed;
   right: 14px;
   top: 14px;
+  opacity: 0;
   transform: translateX(calc(100% + 28px));
-  transition: transform 180ms ease;
+  transition:
+    opacity 220ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   width: 380px;
+  will-change: transform, opacity;
   z-index: 40;
 }
 
 .betslip-drawer--open {
+  opacity: 1;
   transform: translateX(0);
+}
+
+@starting-style {
+  .betslip-drawer--open {
+    opacity: 0;
+    transform: translateX(calc(100% + 28px));
+  }
 }
 
 .betslip-drawer__header {
@@ -596,7 +607,6 @@ h3 {
   padding: 12px;
 }
 
-.stake-box label,
 .stake-return span {
   color: #64748b;
   font-size: 0.75rem;
@@ -605,32 +615,23 @@ h3 {
 }
 
 .stake-input {
-  align-items: center;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  display: flex;
-  min-height: 44px;
-  overflow: hidden;
+  width: 100%;
+  --mdc-outlined-text-field-container-shape: 8px;
+  --mdc-outlined-text-field-focus-outline-color: #0f766e;
+  --mdc-outlined-text-field-hover-outline-color: #94a3b8;
+  --mdc-outlined-text-field-input-text-color: #111827;
+  --mdc-outlined-text-field-label-text-color: #64748b;
+  --mdc-outlined-text-field-outline-color: #cbd5e1;
+  --mat-form-field-container-height: 50px;
+  --mat-form-field-container-text-size: 1rem;
+  --mat-form-field-outlined-label-text-size: 0.78rem;
 }
 
-.stake-input input {
-  border: 0;
-  color: #111827;
-  flex: 1 1 auto;
-  font-size: 1.15rem;
-  font-weight: 800;
-  min-width: 0;
-  outline: 0;
-  padding: 0 12px;
-}
-
-.stake-input span {
-  border-left: 1px solid #e2e8f0;
+.stake-input [matTextSuffix] {
   color: #475569;
   font-size: 0.78rem;
   font-weight: 850;
-  padding: 0 12px;
+  padding-left: 10px;
 }
 
 .stake-return {
@@ -691,21 +692,30 @@ h3 {
 }
 
 .betslip-item__delete {
+  --mdc-icon-button-state-layer-size: 30px;
+  --mat-icon-button-state-layer-size: 30px;
   align-items: center;
   background: #fff1f2;
   border: 1px solid #fecdd3;
   border-radius: 8px;
   color: #be123c;
-  cursor: pointer;
-  display: flex;
+  display: inline-flex;
   height: 30px;
   justify-content: center;
+  line-height: 1;
+  min-width: 30px;
   padding: 0;
   transition:
     background-color 160ms ease,
     border-color 160ms ease,
     transform 160ms ease;
   width: 30px;
+}
+
+.betslip-item__delete svg {
+  display: block;
+  height: 16px;
+  width: 16px;
 }
 
 .betslip-item__delete:hover {
@@ -721,6 +731,21 @@ h3 {
   grid-template-columns: 1fr 1fr;
   margin-top: auto;
   padding-top: 12px;
+}
+
+.betslip-action-button {
+  width: 100%;
+}
+
+.betslip-action-button.mat-mdc-outlined-button:not(:disabled) {
+  border-color: #cbd5e1;
+  color: #1f2937;
+}
+
+.betslip-action-button--danger.mat-mdc-unelevated-button:not(:disabled) {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
 }
 
 .sport-section {
@@ -879,8 +904,15 @@ h3 {
   align-items: stretch;
   border-top: 1px solid #e5edf0;
   display: grid;
-  grid-template-columns: minmax(220px, 1.75fr) 92px 94px 118px minmax(132px, 1fr) repeat(5, minmax(62px, 0.45fr));
+  grid-template-columns: minmax(220px, 1.75fr) 92px 94px 118px minmax(132px, 1fr) repeat(
+      5,
+      minmax(62px, 0.45fr)
+    );
   min-width: 980px;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .match-row--head {
@@ -889,6 +921,21 @@ h3 {
   font-size: 0.72rem;
   font-weight: 850;
   text-transform: uppercase;
+}
+
+.match-row--selected {
+  background: #ecfdf5;
+  border-top-color: rgba(15, 118, 110, 0.32);
+  box-shadow: inset 4px 0 0 #0f766e;
+}
+
+.match-row--selected .match-cell,
+.match-row--selected .odd-cell {
+  background: rgba(15, 118, 110, 0.06);
+}
+
+.match-row--selected .match-cell--event strong {
+  color: #0f766e;
 }
 
 .match-row--head > div,
@@ -1210,5 +1257,11 @@ h3 {
 
   .betslip-actions {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .betslip-drawer {
+    transition: none;
   }
 }

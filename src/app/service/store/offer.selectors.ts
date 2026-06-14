@@ -1,5 +1,5 @@
 import { createFeatureSelector, createSelector } from '@ngrx/store';
-import { OfferResponseDto } from '../../../dto/offer.dto';
+import { OfferResponseDto } from '../../dto/offer.dto';
 import {
   DISPLAYED_TIP_TYPES,
   DisplayedTipType,
@@ -11,26 +11,41 @@ import {
   OfferViewModel,
   SelectedOdd,
   SportGroup,
-} from '../interfaces/offer-view.interface';
+} from '../../interfaces/offer.interface';
 import { getHighlightRates, offerFeatureKey, OfferState } from './offer.reducer';
 
 export const selectOfferState = createFeatureSelector<OfferState>(offerFeatureKey);
 
 export const selectOfferResponse = createSelector(selectOfferState, (state) => state.response);
-export const selectOfferHasResponse = createSelector(selectOfferResponse, (response) => response !== null);
+export const selectOfferHasResponse = createSelector(
+  selectOfferResponse,
+  (response) => response !== null,
+);
 export const selectOfferLoading = createSelector(selectOfferState, (state) => state.loading);
 export const selectOfferError = createSelector(selectOfferState, (state) => state.error);
-export const selectHiddenLeagueKeys = createSelector(selectOfferState, (state) => state.hiddenLeagueKeys);
-export const selectHighlightedRate = createSelector(selectOfferState, (state) => state.highlightedRate);
+export const selectHiddenLeagueKeys = createSelector(
+  selectOfferState,
+  (state) => state.hiddenLeagueKeys,
+);
+export const selectHighlightedRate = createSelector(
+  selectOfferState,
+  (state) => state.highlightedRate,
+);
 export const selectSelectedOdds = createSelector(selectOfferState, (state) => state.selectedOdds);
 
-export const selectOfferMatches = createSelector(selectOfferResponse, (response) => normalizeMatches(response));
-export const selectHighlightRates = createSelector(selectOfferResponse, (response) => getHighlightRates(response));
+export const selectOfferMatches = createSelector(selectOfferResponse, (response) =>
+  normalizeMatches(response),
+);
+export const selectHighlightRates = createSelector(selectOfferResponse, (response) =>
+  getHighlightRates(response),
+);
 export const selectSelectedTotalRate = createSelector(selectSelectedOdds, (selectedOdds) =>
   selectedOdds.length ? selectedOdds.reduce((total, odd) => total * odd.rate, 1) : null,
 );
-export const selectSportGroups = createSelector(selectOfferMatches, selectHighlightedRate, (matches, highlightedRate) =>
-  groupMatches(matches, highlightedRate),
+export const selectSportGroups = createSelector(
+  selectOfferMatches,
+  selectHighlightedRate,
+  (matches, highlightedRate) => groupMatches(matches, highlightedRate),
 );
 
 export const selectOfferViewModel = createSelector(
@@ -73,33 +88,35 @@ function normalizeMatches(response: OfferResponseDto | null): OfferMatch[] {
   const oddsByEvent = getOddsByEvent(response);
   const events = response.EventChanceTypes ?? [];
 
-  return events.map((event, index) => {
-    const eventId = event.EventID ?? index;
-    const eventChanceTypeId = event.EventChanceTypeID ?? eventId;
-    const sportId = event.SportID ?? -1;
-    const regionId = event.RegionID ?? -1;
-    const leagueId = event.LeagueCupID ?? -1;
-    const date = parseOfferDate(event.EventDate);
-    const leagueKey = `${sportId}:${regionId}:${leagueId}`;
-    const oddsForEvent = oddsByEvent.get(eventChanceTypeId) ?? createEmptyOdds();
+  return events
+    .map((event, index) => {
+      const eventId = event.EventID ?? index;
+      const eventChanceTypeId = event.EventChanceTypeID ?? eventId;
+      const sportId = event.SportID ?? -1;
+      const regionId = event.RegionID ?? -1;
+      const leagueId = event.LeagueCupID ?? -1;
+      const date = parseOfferDate(event.EventDate);
+      const leagueKey = `${sportId}:${regionId}:${leagueId}`;
+      const oddsForEvent = oddsByEvent.get(eventChanceTypeId) ?? createEmptyOdds();
 
-    return {
-      id: eventId,
-      eventChanceTypeId,
-      name: event.EventName?.trim() || 'Neznamy zapas',
-      eventDate: event.EventDate ?? '',
-      timestamp: date?.getTime() ?? Number.MAX_SAFE_INTEGER,
-      formattedDate: date ? formatOfferDate(date) : '-',
-      sportId,
-      sport: getLabel(response, 'SP', event.SportID, 'Neznamy sport'),
-      regionId,
-      region: getLabel(response, 'RE', event.RegionID, 'Neznamy region'),
-      leagueId,
-      league: getLabel(response, 'LC', event.LeagueCupID, 'Neznama liga'),
-      leagueKey,
-      odds: oddsForEvent,
-    };
-  }).sort((left, right) => left.timestamp - right.timestamp || left.name.localeCompare(right.name));
+      return {
+        id: eventId,
+        eventChanceTypeId,
+        name: event.EventName?.trim() || 'Neznamy zapas',
+        eventDate: event.EventDate ?? '',
+        timestamp: date?.getTime() ?? Number.MAX_SAFE_INTEGER,
+        formattedDate: date ? formatOfferDate(date) : '-',
+        sportId,
+        sport: getLabel(response, 'SP', event.SportID, 'Neznamy sport'),
+        regionId,
+        region: getLabel(response, 'RE', event.RegionID, 'Neznamy region'),
+        leagueId,
+        league: getLabel(response, 'LC', event.LeagueCupID, 'Neznama liga'),
+        leagueKey,
+        odds: oddsForEvent,
+      };
+    })
+    .sort((left, right) => left.timestamp - right.timestamp || left.name.localeCompare(right.name));
 }
 
 function getOddsByEvent(response: OfferResponseDto): Map<number, MatchOdds> {
@@ -186,14 +203,20 @@ function groupMatches(matches: OfferMatch[], highlightedRate: number | null): Sp
       leagues: [...sport.leagues]
         .map((league) => ({
           ...league,
-          matches: [...league.matches].sort((left, right) => compareMatches(left, right, highlightedRate)),
+          matches: [...league.matches].sort((left, right) =>
+            compareMatches(left, right, highlightedRate),
+          ),
         }))
         .sort(compareLeagues),
     }))
     .sort(compareSports);
 }
 
-function compareMatches(left: OfferMatch, right: OfferMatch, highlightedRate: number | null): number {
+function compareMatches(
+  left: OfferMatch,
+  right: OfferMatch,
+  highlightedRate: number | null,
+): number {
   if (highlightedRate !== null) {
     const leftRank = getHighlightedTipRank(left, highlightedRate);
     const rightRank = getHighlightedTipRank(right, highlightedRate);
@@ -228,7 +251,11 @@ function compareLeagues(left: LeagueGroup, right: LeagueGroup): number {
 }
 
 function compareSports(left: SportGroup, right: SportGroup): number {
-  return compareHighlightedGroups(left, right) || left.sport.localeCompare(right.sport) || left.sportId - right.sportId;
+  return (
+    compareHighlightedGroups(left, right) ||
+    left.sport.localeCompare(right.sport) ||
+    left.sportId - right.sportId
+  );
 }
 
 function compareHighlightedGroups(left: HighlightableGroup, right: HighlightableGroup): number {
@@ -242,7 +269,12 @@ function compareHighlightedGroups(left: HighlightableGroup, right: Highlightable
   return right.highlightedMatchCount - left.highlightedMatchCount;
 }
 
-function getLabel(response: OfferResponseDto, type: 'SP' | 'RE' | 'LC', id: number | null | undefined, fallback: string): string {
+function getLabel(
+  response: OfferResponseDto,
+  type: 'SP' | 'RE' | 'LC',
+  id: number | null | undefined,
+  fallback: string,
+): string {
   if (typeof id !== 'number') {
     return fallback;
   }

@@ -1,6 +1,10 @@
 import { createReducer, on } from '@ngrx/store';
-import { OfferOddDto, OfferResponseDto } from '../../../dto/offer.dto';
-import { DISPLAYED_TIP_TYPES, DisplayedTipType, SelectedOdd } from '../interfaces/offer-view.interface';
+import { OfferOddDto, OfferResponseDto } from '../../dto/offer.dto';
+import {
+  DISPLAYED_TIP_TYPES,
+  DisplayedTipType,
+  SelectedOdd,
+} from '../../interfaces/offer.interface';
 import { OfferActions } from './offer.actions';
 
 export const offerFeatureKey = 'offer';
@@ -73,14 +77,18 @@ export const offerReducer = createReducer(
     if (currentSelection?.oddsId === selection.oddsId) {
       return {
         ...state,
-        selectedOdds: state.selectedOdds.filter((odd) => odd.eventChanceTypeId !== selection.eventChanceTypeId),
+        selectedOdds: state.selectedOdds.filter(
+          (odd) => odd.eventChanceTypeId !== selection.eventChanceTypeId,
+        ),
       };
     }
 
     return {
       ...state,
       selectedOdds: [
-        ...state.selectedOdds.filter((odd) => odd.eventChanceTypeId !== selection.eventChanceTypeId),
+        ...state.selectedOdds.filter(
+          (odd) => odd.eventChanceTypeId !== selection.eventChanceTypeId,
+        ),
         selection,
       ],
     };
@@ -104,7 +112,9 @@ export function getHighlightRates(response: OfferResponseDto | null): number[] {
   const rates = Object.values(response.Odds ?? {})
     .filter(
       (odd): odd is OfferOddDto & { OddsRate: number; TipType: DisplayedTipType } =>
-        typeof odd.OddsRate === 'number' && typeof odd.TipType === 'string' && displayedTips.has(odd.TipType),
+        typeof odd.OddsRate === 'number' &&
+        typeof odd.TipType === 'string' &&
+        displayedTips.has(odd.TipType),
     )
     .map((odd) => odd.OddsRate);
 
