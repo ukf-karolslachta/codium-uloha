@@ -1,84 +1,181 @@
-import { createFeatureSelector, createSelector } from '@ngrx/store';
-import { OfferResponseDto } from '../../dto/offer.dto';
+import { computed, inject } from '@angular/core';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { rxMethod } from '@ngrx/signals/rxjs-interop';
+import { catchError, EMPTY, pipe, switchMap, tap } from 'rxjs';
+import { OfferOddDto, OfferResponseDto } from '../../dto/offer.dto';
 import {
   DISPLAYED_TIP_TYPES,
   DisplayedTipType,
   HighlightableGroup,
   LeagueGroup,
   MatchOdds,
-  OddCell,
   OfferMatch,
   OfferViewModel,
   SelectedOdd,
   SportGroup,
 } from '../../interfaces/offer.interface';
-import { getHighlightRates, offerFeatureKey, OfferState } from './offer.reducer';
+import { OfferApiService } from '../offer-api.service';
 
-export const selectOfferState = createFeatureSelector<OfferState>(offerFeatureKey);
+export interface OfferState {
+  response: OfferResponseDto | null;
+  loading: boolean;
+  error: string | null;
+  hiddenLeagueKeys: readonly string[];
+  highlightedRate: number | null;
+  selectedOdds: readonly SelectedOdd[];
+}
 
-export const selectOfferResponse = createSelector(selectOfferState, (state) => state.response);
-export const selectOfferHasResponse = createSelector(
-  selectOfferResponse,
-  (response) => response !== null,
-);
-export const selectOfferLoading = createSelector(selectOfferState, (state) => state.loading);
-export const selectOfferError = createSelector(selectOfferState, (state) => state.error);
-export const selectHiddenLeagueKeys = createSelector(
-  selectOfferState,
-  (state) => state.hiddenLeagueKeys,
-);
-export const selectHighlightedRate = createSelector(
-  selectOfferState,
-  (state) => state.highlightedRate,
-);
-export const selectSelectedOdds = createSelector(selectOfferState, (state) => state.selectedOdds);
+const initialOfferState: OfferState = {
+  response: null,
+  loading: false,
+  error: null,
+  hiddenLeagueKeys: [],
+  highlightedRate: null,
+  selectedOdds: [],
+};
 
-export const selectOfferMatches = createSelector(selectOfferResponse, (response) =>
-  normalizeMatches(response),
-);
-export const selectHighlightRates = createSelector(selectOfferResponse, (response) =>
-  getHighlightRates(response),
-);
-export const selectSelectedTotalRate = createSelector(selectSelectedOdds, (selectedOdds) =>
-  selectedOdds.length ? selectedOdds.reduce((total, odd) => total * odd.rate, 1) : null,
-);
-export const selectSportGroups = createSelector(
-  selectOfferMatches,
-  selectHighlightedRate,
-  (matches, highlightedRate) => groupMatches(matches, highlightedRate),
-);
+export const OfferStore = signalStore(
+  { providedIn: 'root' },
+  withState<OfferState>(initialOfferState),
+  withComputed(({ response, hiddenLeagueKeys, highlightedRate, selectedOdds, loading, error }) => {
+    const matches = computed(() => normalizeMatches(response()));
+    const highlightRates = computed(() => getHighlightRates(response()));
+    const selectedTotalRate = computed(() => {
+      const odds = selectedOdds();
 
-export const selectOfferViewModel = createSelector(
-  selectSportGroups,
-  selectHiddenLeagueKeys,
-  selectHighlightedRate,
-  selectHighlightRates,
-  selectSelectedOdds,
-  selectSelectedTotalRate,
-  selectOfferLoading,
-  selectOfferError,
-  (
-    sports,
-    hiddenLeagueKeys,
-    highlightedRate,
-    highlightRates,
-    selectedOdds,
-    selectedTotalRate,
-    loading,
-    error,
-  ): OfferViewModel => ({
-    sports,
-    hiddenLeagueKeys,
-    highlightedRate,
-    highlightRates,
-    selectedOdds,
-    selectedTotalRate,
-    loading,
-    error,
-    matchCount: sports.reduce((total, sport) => total + sport.matchCount, 0),
-    leagueCount: sports.reduce((total, sport) => total + sport.leagues.length, 0),
+      return odds.length ? odds.reduce((total, odd) => total * odd.rate, 1) : null;
+    });
+    const sports = computed(() => groupMatches(matches(), highlightedRate()));
+
+    return {
+      hasResponse: computed(() => response() !== null),
+      matches,
+      highlightRates,
+      selectedTotalRate,
+      sports,
+      viewModel: computed((): OfferViewModel => {
+        const currentSports = sports();
+
+        return {
+          sports: currentSports,
+          hiddenLeagueKeys: hiddenLeagueKeys(),
+          highlightedRate: highlightedRate(),
+          highlightRates: highlightRates(),
+          selectedOdds: selectedOdds(),
+          selectedTotalRate: selectedTotalRate(),
+          loading: loading(),
+          error: error(),
+          matchCount: currentSports.reduce((total, sport) => total + sport.matchCount, 0),
+          leagueCount: currentSports.reduce((total, sport) => total + sport.leagues.length, 0),
+        };
+      }),
+    };
+  }),
+  withMethods((store, offerApi = inject(OfferApiService)) => {
+    const loadOffers = rxMethod<void>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null })),
+        switchMap(() =>
+          offerApi.getOffer().pipe(
+            tap((response) =>
+              patchState(store, {
+                response,
+                loading: false,
+                error: null,
+                highlightedRate: null,
+                hiddenLeagueKeys: [],
+              }),
+            ),
+            catchError((error: unknown) => {
+              patchState(store, {
+                loading: false,
+                error: getErrorMessage(error),
+              });
+
+              return EMPTY;
+            }),
+          ),
+        ),
+      ),
+    );
+
+    return {
+      loadOffers(): void {
+        loadOffers(undefined);
+      },
+      toggleLeague(leagueKey: string): void {
+        patchState(store, {
+          hiddenLeagueKeys: store.hiddenLeagueKeys().includes(leagueKey)
+            ? store.hiddenLeagueKeys().filter((key) => key !== leagueKey)
+            : [...store.hiddenLeagueKeys(), leagueKey],
+        });
+      },
+      cycleHighlightedOdd(): void {
+        const rates = store.highlightRates();
+
+        if (!rates.length) {
+          patchState(store, { highlightedRate: null });
+          return;
+        }
+
+        const currentRate = store.highlightedRate();
+        const currentIndex = currentRate === null ? -1 : rates.indexOf(currentRate);
+        const nextRate = rates[(currentIndex + 1) % rates.length];
+
+        patchState(store, {
+          highlightedRate: nextRate,
+          hiddenLeagueKeys: [],
+        });
+      },
+      toggleOddSelection(selection: SelectedOdd): void {
+        const selectedOdds = store.selectedOdds();
+        const currentSelection = selectedOdds.find(
+          (odd) => odd.eventChanceTypeId === selection.eventChanceTypeId,
+        );
+
+        patchState(store, {
+          selectedOdds:
+            currentSelection?.oddsId === selection.oddsId
+              ? selectedOdds.filter((odd) => odd.eventChanceTypeId !== selection.eventChanceTypeId)
+              : [
+                  ...selectedOdds.filter(
+                    (odd) => odd.eventChanceTypeId !== selection.eventChanceTypeId,
+                  ),
+                  selection,
+                ],
+        });
+      },
+      removeOddSelection(eventChanceTypeId: number): void {
+        patchState(store, {
+          selectedOdds: store
+            .selectedOdds()
+            .filter((odd) => odd.eventChanceTypeId !== eventChanceTypeId),
+        });
+      },
+      clearTicket(): void {
+        patchState(store, { selectedOdds: [] });
+      },
+    };
   }),
 );
+
+function getHighlightRates(response: OfferResponseDto | null): number[] {
+  if (!response) {
+    return [];
+  }
+
+  const displayedTips = new Set<string>(DISPLAYED_TIP_TYPES);
+  const rates = Object.values(response.Odds ?? {})
+    .filter(
+      (odd): odd is OfferOddDto & { OddsRate: number; TipType: DisplayedTipType } =>
+        typeof odd.OddsRate === 'number' &&
+        typeof odd.TipType === 'string' &&
+        displayedTips.has(odd.TipType),
+    )
+    .map((odd) => odd.OddsRate);
+
+  return [...new Set(rates)].sort((left, right) => right - left);
+}
 
 function normalizeMatches(response: OfferResponseDto | null): OfferMatch[] {
   if (!response) {
@@ -300,4 +397,16 @@ function formatOfferDate(date: Date): string {
   const minutes = date.getMinutes().toString().padStart(2, '0');
 
   return `${day}.${month}. ${hours}:${minutes}`;
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String(error.message);
+  }
+
+  return 'Nepodarilo sa nacitat ponuku.';
 }

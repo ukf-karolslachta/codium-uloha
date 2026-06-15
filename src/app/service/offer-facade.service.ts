@@ -2,7 +2,6 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { MatDrawerMode } from '@angular/material/sidenav';
-import { Store } from '@ngrx/store';
 import { map } from 'rxjs';
 import {
   DISPLAYED_TIP_TYPES,
@@ -15,16 +14,11 @@ import {
   SportFilterKey,
   SportGroup,
 } from '../interfaces/offer.interface';
-import { OfferActions } from './store/offer.actions';
-import {
-  selectOfferHasResponse,
-  selectOfferLoading,
-  selectOfferViewModel,
-} from './store/offer.selectors';
+import { OfferStore } from './store/offer.store';
 
 @Injectable({ providedIn: 'root' })
 export class OfferFacadeService {
-  private readonly store = inject(Store);
+  private readonly offerStore = inject(OfferStore);
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly currencyFormatter = new Intl.NumberFormat('sk-SK', {
     currency: 'EUR',
@@ -33,9 +27,9 @@ export class OfferFacadeService {
   });
 
   readonly tipTypes = DISPLAYED_TIP_TYPES;
-  readonly viewModel = this.store.selectSignal(selectOfferViewModel);
-  readonly hasResponse = this.store.selectSignal(selectOfferHasResponse);
-  readonly loading = this.store.selectSignal(selectOfferLoading);
+  readonly viewModel = this.offerStore.viewModel;
+  readonly hasResponse = this.offerStore.hasResponse;
+  readonly loading = this.offerStore.loading;
   readonly isFilterMenuOpen = signal(true);
   readonly isFilterSidenavOver = toSignal(
     this.breakpointObserver.observe('(max-width: 920px)').pipe(map((state) => state.matches)),
@@ -70,7 +64,7 @@ export class OfferFacadeService {
   });
 
   loadOffers(): void {
-    this.store.dispatch(OfferActions.loadOffers());
+    this.offerStore.loadOffers();
   }
 
   loadOffersIfNeeded(): void {
@@ -84,7 +78,7 @@ export class OfferFacadeService {
   }
 
   cycleHighlightedOdd(): void {
-    this.store.dispatch(OfferActions.cycleHighlightedOdd());
+    this.offerStore.cycleHighlightedOdd();
     this.selectedSportFilter.set('all');
     this.selectedLeagueFilterKey.set(null);
     this.expandedSportFilterKey.set(null);
@@ -134,7 +128,7 @@ export class OfferFacadeService {
     this.expandedSportFilterKey.set(sportFilterKey);
     this.selectedLeagueFilterKey.set(league.key);
     if (this.hiddenLeagueKeys().has(league.key)) {
-      this.store.dispatch(OfferActions.toggleLeague({ leagueKey: league.key }));
+      this.offerStore.toggleLeague(league.key);
     }
   }
 
@@ -143,7 +137,7 @@ export class OfferFacadeService {
   }
 
   toggleLeague(league: LeagueGroup): void {
-    this.store.dispatch(OfferActions.toggleLeague({ leagueKey: league.key }));
+    this.offerStore.toggleLeague(league.key);
   }
 
   expandLeague(league: LeagueGroup): void {
@@ -163,17 +157,13 @@ export class OfferFacadeService {
       return;
     }
 
-    this.store.dispatch(
-      OfferActions.toggleOddSelection({
-        selection: {
-          eventChanceTypeId: match.eventChanceTypeId,
-          eventName: match.name,
-          oddsId: odd.oddsId,
-          rate: odd.rate,
-          tipType: odd.tipType,
-        },
-      }),
-    );
+    this.offerStore.toggleOddSelection({
+      eventChanceTypeId: match.eventChanceTypeId,
+      eventName: match.name,
+      oddsId: odd.oddsId,
+      rate: odd.rate,
+      tipType: odd.tipType,
+    });
     this.isBetslipOpen.set(true);
   }
 
@@ -188,7 +178,7 @@ export class OfferFacadeService {
   }
 
   clearTicket(): void {
-    this.store.dispatch(OfferActions.clearTicket());
+    this.offerStore.clearTicket();
     this.stakeAmount.set(0);
     this.hideBetslip();
   }
@@ -196,9 +186,7 @@ export class OfferFacadeService {
   removeOddSelection(selection: SelectedOdd): void {
     const shouldCloseTicket = this.viewModel().selectedOdds.length <= 1;
 
-    this.store.dispatch(
-      OfferActions.removeOddSelection({ eventChanceTypeId: selection.eventChanceTypeId }),
-    );
+    this.offerStore.removeOddSelection(selection.eventChanceTypeId);
 
     if (shouldCloseTicket) {
       this.stakeAmount.set(0);
